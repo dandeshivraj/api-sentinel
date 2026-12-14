@@ -90,6 +90,8 @@ export function Trend({
   const hours = +days === 1 ? 1 : +days === 7 ? 6 : 24;
   const series = [];
   const byTime = new Map(rows.map((r) => [Date.parse(r._id), r]));
+  const hasMeasurements =
+    count || rows.some((row) => Number.isFinite(row[field]));
   if (rows.length) {
     const step = hours * 3600000;
     const last = Math.max(Date.now(), Date.parse(rows.at(-1)._id));
@@ -116,7 +118,7 @@ export function Trend({
           </small>
         )}
       </header>
-      {!rows.length ? (
+      {!rows.length || !hasMeasurements ? (
         count ? (
           <Empty icon={ShieldCheck} title="No new incidents">
             No incidents started in this period.
@@ -128,7 +130,11 @@ export function Trend({
         )
       ) : (
         <ResponsiveContainer width="100%" height={210} minWidth={0}>
-          <Chart data={series} margin={{ left: -5, right: 12, top: 10 }}>
+          <Chart
+            data={series}
+            margin={{ left: -5, right: 12, top: 10 }}
+            accessibilityLayer
+          >
             <defs>
               <linearGradient id={field} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={color} stopOpacity=".32" />
@@ -172,10 +178,15 @@ export function Trend({
             <Tooltip
               {...tip}
               labelFormatter={(t) => date(t) + " · " + hours + "h"}
-              formatter={(n) => [
-                +n.toFixed(2) + unit,
-                count ? label : field === "avg" ? "Avg. response" : "Uptime",
-              ]}
+              formatter={(n) => {
+                const value = Number(n);
+                return [
+                  count
+                    ? value.toLocaleString() + " incidents"
+                    : value.toFixed(2) + unit,
+                  count ? label : field === "avg" ? "Avg. response" : "Uptime",
+                ];
+              }}
             />
             {field === "count" ? (
               <Bar
@@ -424,14 +435,18 @@ export function Analytics({ data, days, names }) {
     </>
   );
 }
-export function ActivityLog({ rev, names }) {
+export function ActivityLog({ rev, names, refresh }) {
   const r = useData("/dashboard/activity?limit=8", rev);
   return (
     <section className="activity">
       <header>
         <h2>Recent activity</h2>
       </header>
-      {r.data ? <Results rows={r.data} names={names} /> : <Wait {...r} />}
+      {r.data ? (
+        <Results rows={r.data} names={names} />
+      ) : (
+        <Wait {...r} onRetry={refresh} />
+      )}
     </section>
   );
 }

@@ -43,15 +43,20 @@ export function useData(path, rev = 0) {
   }, [path, rev]);
   return state.path === path ? state : {};
 }
-export function Wait({ error }) {
+export function Wait({ error, onRetry }) {
   return error ? (
-    <p role="alert">
-      <CircleAlert />
-      {error}
-    </p>
+    <div className="wait-error" role="alert">
+      <CircleAlert aria-hidden="true" />
+      <span>{error}</span>
+      {onRetry && (
+        <button type="button" onClick={onRetry}>
+          Retry
+        </button>
+      )}
+    </div>
   ) : (
-    <div className="empty" role="status">
-      <RefreshCw className="animate-spin" /> Loading…
+    <div className="empty" role="status" aria-live="polite" aria-busy="true">
+      <RefreshCw className="animate-spin" aria-hidden="true" /> Loading…
     </div>
   );
 }
@@ -76,8 +81,8 @@ export function Badge({ value }) {
 }
 export function Empty({ children, icon: Icon = Radio, title }) {
   return (
-    <div className="empty placeholder">
-      <Icon />
+    <div className="empty placeholder" role="status" aria-live="polite">
+      <Icon aria-hidden="true" />
       {title && <h3>{title}</h3>}
       {children}
     </div>
@@ -94,7 +99,7 @@ export function Modal({ title, close, children }) {
     <dialog
       ref={ref}
       className="overlay"
-      aria-label={title}
+      aria-labelledby="modal-heading"
       onCancel={close}
       onClick={(event) => {
         if (event.target === ref.current) close();
@@ -102,7 +107,7 @@ export function Modal({ title, close, children }) {
     >
       <section>
         <header>
-          <h2>{title}</h2>
+          <h2 id="modal-heading">{title}</h2>
           <button aria-label="Close" className="plain" onClick={close}>
             <X />
           </button>
@@ -116,6 +121,9 @@ export function Results({ rows, names }) {
   return rows.length ? (
     <div className="scroll checks">
       <table>
+        <caption className="sr-only">
+          {names ? "Recent endpoint checks" : "Recent checks"}
+        </caption>
         <thead>
           <tr>
             <th>Checked</th>

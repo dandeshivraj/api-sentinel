@@ -27,15 +27,20 @@ function duration(incident) {
 }
 export function IncidentDetail({ id, rev, refresh }) {
   const r = useData("/incidents/" + id, rev),
-    [error, set] = useState("");
-  if (!r.data) return <Wait {...r} />;
+    [error, set] = useState(""),
+    [busy, setBusy] = useState(false);
+  if (!r.data) return <Wait {...r} onRetry={refresh} />;
   const { incident: i, results } = r.data;
   async function action(verb) {
+    set("");
+    setBusy(true);
     try {
       await api.patch("/incidents/" + id + "/" + verb);
       refresh();
     } catch (e) {
       set(message(e));
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -55,11 +60,17 @@ export function IncidentDetail({ id, rev, refresh }) {
       )}
       <footer>
         {i.state === "open" && (
-          <button onClick={() => action("acknowledge")}>Acknowledge</button>
+          <button disabled={busy} onClick={() => action("acknowledge")}>
+            {busy ? "Working…" : "Acknowledge"}
+          </button>
         )}
         {i.ongoing && (
-          <button className="primary" onClick={() => action("resolve")}>
-            Resolve
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => action("resolve")}
+          >
+            {busy ? "Working…" : "Resolve"}
           </button>
         )}
       </footer>
@@ -108,7 +119,7 @@ export function Incidents({ rev, refresh }) {
           <h2>Incident history</h2>
         </header>
         {!r.data ? (
-          <Wait {...r} />
+          <Wait {...r} onRetry={refresh} />
         ) : !r.data.length ? (
           <Empty icon={ShieldCheck} title="No matching incidents">
             {Object.keys(filters).length

@@ -466,7 +466,21 @@ section header a svg {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 5%, var(--panel)),
+    var(--panel) 68%
+  );
   --accent: #83afff;
+}
+.metrics section::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  content: "";
+  background: var(--accent);
+  opacity: 0.8;
 }
 .metrics span {
   font-size: 13px;
@@ -787,8 +801,15 @@ textarea {
 textarea {
   resize: vertical;
 }
-input[aria-invalid="true"] {
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
   border-color: var(--red);
+}
+.field-error {
+  margin-top: -3px;
+  color: var(--red);
+  font-size: 12px;
+  line-height: 1.4;
 }
 form .primary {
   min-height: 41px;
@@ -805,6 +826,25 @@ form small {
   border-radius: 8px;
   padding: 10px 13px;
   color: #ff9caa;
+}
+.wait-error span {
+  min-width: 0;
+  flex: 1;
+}
+.wait-error button {
+  margin-left: auto;
+  flex: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .choices {
   max-height: 320px;
@@ -1124,6 +1164,11 @@ body:has(dialog[open]) {
   .page-manager {
     grid-template-columns: minmax(0, 1fr);
   }
+  .charts > *,
+  .pair > *,
+  .page-manager > * {
+    min-width: 0;
+  }
   .metrics,
   .metrics.six {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1179,6 +1224,11 @@ body:has(dialog[open]) {
   }
   main > header {
     gap: 14px;
+    align-items: flex-start;
+  }
+  main > header .actions {
+    width: 100%;
+    justify-content: flex-start;
   }
   h1 {
     font-size: 23px;
@@ -1209,7 +1259,10 @@ body:has(dialog[open]) {
     gap: 6px;
   }
   .spark {
-    display: none;
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex: none;
   }
   .distribution {
     gap: 4%;
@@ -1338,13 +1391,33 @@ body:has(dialog[open]) {
     order: 4;
     color: var(--muted);
   }
+  .services td:nth-child(2)::before {
+    content: "Status";
+  }
   .services td:nth-child(4) {
     width: 100%;
     order: 3;
   }
+  .services td:nth-child(3)::before {
+    content: "Response time";
+  }
+  .services td:nth-child(4)::before {
+    content: "Recent checks";
+  }
   .services td:nth-child(5) {
     order: 5;
     color: var(--muted);
+  }
+  .services td:nth-child(5)::before {
+    content: "Last checked";
+  }
+  .services td:nth-child(n + 2):nth-child(-n + 5)::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
   }
   .services td:last-child {
     display: none;

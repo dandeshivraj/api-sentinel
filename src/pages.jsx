@@ -20,7 +20,13 @@ export function Public() {
     return () => clearInterval(timer);
   }, []);
   const { data, error } = useData("/public/status/" + slug, rev);
-  if (!data) return <Wait error={error} />;
+  if (!data)
+    return (
+      <Wait
+        error={error}
+        onRetry={() => tick((value) => value + 1)}
+      />
+    );
   const current = ["down", "degraded", "pending", "healthy", "paused"].find(
     (v) => data.services.some((s) => s.status === v),
   );
@@ -178,7 +184,7 @@ export function Pages({ items, rev, refresh }) {
           <h2>Published pages</h2>
         </header>
         {!r.data ? (
-          <Wait {...r} />
+          <Wait {...r} onRetry={refresh} />
         ) : !r.data.length ? (
           <Empty title="No pages published">
             Choose the services you want to share.

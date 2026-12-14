@@ -9,8 +9,9 @@ import {
 } from "@testing-library/react";
 import { Auth, EndpointForm } from "../src/forms";
 import { api, Wait, Results } from "../src/ui";
-import { Metrics } from "../src/charts";
+import { Metrics, Trend } from "../src/charts";
 import { IncidentDetail } from "../src/incidents";
+import { Services } from "../src/endpoints";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -40,12 +41,15 @@ it("validates and submits endpoint settings", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({});
   render(<EndpointForm done={vi.fn()} />);
   fireEvent.click(screen.getByText("Save endpoint"));
-  await screen.findByRole("alert");
+  await screen.findByText("Enter a name.");
+  expect(screen.getByLabelText(/^Name/).getAttribute("aria-invalid")).toBe(
+    "true",
+  );
   expect(post).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText("Name"), {
+  fireEvent.change(screen.getByLabelText(/^Name/), {
     target: { value: "Orders" },
   });
-  fireEvent.change(screen.getByLabelText("Endpoint URL"), {
+  fireEvent.change(screen.getByLabelText(/^Endpoint URL/), {
     target: { value: "https://example.org" },
   });
   fireEvent.click(screen.getByText("Save endpoint"));
@@ -67,11 +71,24 @@ it("renders measured dashboard values and missing samples", () => {
   rerender(<Metrics data={{ items: [], active: 0, summary: {} }} />);
   expect(screen.getAllByText("—")).toHaveLength(2);
 });
+it("shows an empty state when a trend has only missing measurements", () => {
+  render(
+    <Trend
+      rows={[{ _id: new Date().toISOString(), avg: null }]}
+      field="avg"
+    />,
+  );
+  screen.getByText("No measurements yet");
+});
 it("shows loading and errors", () => {
-  const { rerender } = render(<Wait />);
+  const retry = vi.fn();
+  const { rerender } = render(<Wait onRetry={retry} />);
   screen.getByText(/Loading/);
-  rerender(<Wait error="Offline" />);
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
+  rerender(<Wait error="Offline" onRetry={retry} />);
   screen.getByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(retry).toHaveBeenCalledOnce();
 });
 it("acknowledges an open incident", async () => {
   vi.spyOn(api, "get").mockResolvedValue({
@@ -80,10 +97,40 @@ it("acknowledges an open incident", async () => {
       results: [],
     },
   });
-  const patch = vi.spyOn(api, "patch").mockResolvedValue({});
+  let release;
+  const patch = vi
+    .spyOn(api, "patch")
+    .mockImplementation(() => new Promise((resolve) => (release = resolve)));
   render(<IncidentDetail id="abc" refresh={vi.fn()} />);
-  fireEvent.click(await screen.findByText("Acknowledge"));
+  const acknowledge = await screen.findByText("Acknowledge");
+  fireEvent.click(acknowledge);
+  expect(acknowledge.disabled).toBe(true);
   expect(patch).toHaveBeenCalledWith("/incidents/abc/acknowledge");
+  release({});
+  await waitFor(() => expect(acknowledge.disabled).toBe(false));
+});
+
+it("opens endpoints from a keyboard-accessible control", () => {
+  const open = vi.fn();
+  render(
+    <Services
+      items={[
+        {
+          _id: "one",
+          name: "Inventory",
+          method: "GET",
+          active: true,
+          status: "healthy",
+          history: [],
+        },
+      ]}
+      open={open}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Open endpoint Inventory" }),
+  );
+  expect(open).toHaveBeenCalledWith("one");
 });
 
 it("renders endpoint names as text in the activity log", () => {

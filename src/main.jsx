@@ -247,10 +247,7 @@ function Workspace({ user, exit }) {
           </header>
           {error && <p role="alert">{error}</p>}
           {!data ? (
-            <>
-              <Wait {...r} />
-              {r.error && <button onClick={refresh}>Retry</button>}
-            </>
+            <Wait {...r} onRetry={refresh} />
           ) : dash && !items.length ? (
             <section className="onboarding">
               <Empty title="Monitor your first endpoint" icon={Server}>
@@ -284,7 +281,7 @@ function Workspace({ user, exit }) {
                 <Services items={items.slice(0, 5)} open={open} />
               </section>
               <div className="charts activity-grid">
-                <ActivityLog {...{ rev, names }} />
+                <ActivityLog {...{ rev, names, refresh }} />
                 <Trend
                   rows={data.events}
                   days={days}
@@ -347,6 +344,7 @@ function Workspace({ user, exit }) {
 }
 function Private() {
   const [user, set] = useState(),
+    [retry, retryAuth] = useState(0),
     [error, warn] = useState("");
   useEffect(() => {
     const interceptor = api.interceptors.response.use(
@@ -363,9 +361,15 @@ function Private() {
         if (e.response?.status !== 401) warn(message(e));
       });
     return () => api.interceptors.response.eject(interceptor);
-  }, []);
+  }, [retry]);
   return user === undefined ? (
-    <Wait error={error} />
+    <Wait
+      error={error}
+      onRetry={() => {
+        warn("");
+        retryAuth((value) => value + 1);
+      }}
+    />
   ) : user ? (
     <Workspace user={user} exit={set} />
   ) : (

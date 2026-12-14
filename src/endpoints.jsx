@@ -99,9 +99,14 @@ export function Services({ items, open }) {
         </thead>
         <tbody>
           {items.map((e) => (
-            <tr key={e._id} onClick={() => open(e._id)}>
+            <tr key={e._id}>
               <td>
-                <button className="plain">
+                <button
+                  type="button"
+                  className="plain"
+                  aria-label={"Open endpoint " + e.name}
+                  onClick={() => open(e._id)}
+                >
                   <small className={"method " + e.method}>{e.method}</small>
                   <span className="service-name" title={e.name}>
                     {e.name}
@@ -232,7 +237,7 @@ export function Detail({ item: e, edit, done, rev }) {
             </>
           )}
         </button>
-        <button onClick={edit}>
+        <button disabled={busy} onClick={edit}>
           <Pencil />
           Edit
         </button>
@@ -240,6 +245,7 @@ export function Detail({ item: e, edit, done, rev }) {
           className="danger"
           title="Delete endpoint"
           aria-label="Delete endpoint"
+          disabled={busy}
           onClick={() => act("delete")}
         >
           <Trash2 />
@@ -247,7 +253,11 @@ export function Detail({ item: e, edit, done, rev }) {
       </div>
       {error && <p role="alert">{error}</p>}
       <h3>Check history</h3>
-      {result.data ? <Results rows={result.data} /> : <Wait {...result} />}
+      {result.data ? (
+        <Results rows={result.data} />
+      ) : (
+        <Wait {...result} onRetry={() => done(false)} />
+      )}
       {(page > 0 || result.data?.length === 20) && (
         <footer>
           <button disabled={!page} onClick={() => set(page - 1)}>
