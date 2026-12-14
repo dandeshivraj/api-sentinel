@@ -4,7 +4,7 @@
 
 API Sentinel is a MERN application for monitoring public HTTP APIs. It combines scheduled checks, performance analytics, incident management and public status pages in one workspace.
 
-[Quick start](#run-locally) | [Architecture](#architecture) | [API reference](#api-guide) | [Tests](#verification)
+[Quick start](#run-locally) | [Architecture](#architecture) | [API reference](#api-guide) | [Tests](#verification) | [Assessment evidence](AUDIT.md) | [Deployment](DEPLOYMENT.md) | [Code0 log](CODE0_DEVELOPMENT_LOG.md)
 
 ## The problem
 
@@ -25,6 +25,14 @@ These views use a read-only local demonstration account with simulated check his
 ![Dashboard showing a labeled read-only demo](screenshots/dashboard.png)
 
 [Login](screenshots/login.png) · [Endpoints](screenshots/endpoints.png) · [Analytics](screenshots/analytics.png) · [Incident timeline](screenshots/incident.png) · [Public status](screenshots/public.png) · [Tablet](screenshots/tablet.png) · [Mobile](screenshots/mobile.png)
+
+### Live HTTPS validation
+
+| [Add endpoint](screenshots/add-endpoint.png) | [Healthy checks](screenshots/healthy.png) | [Failed checks](screenshots/failed.png) |
+| --- | --- | --- |
+| ![Configure a public GET](screenshots/add-endpoint.png) | ![Two successful checks](screenshots/healthy.png) | ![Three status mismatches](screenshots/failed.png) |
+
+These three captures use an isolated account and real requests to public repository files. The failed monitor deliberately expected 204 and received 200. The [assessment report](AUDIT.md) describes recovery and measured uptime.
 
 ## Technology stack
 
@@ -96,7 +104,7 @@ api-sentinel/
 |-- server/          Express API, database, monitoring and scheduler
 |-- src/             React application and styles
 |-- tests/           Automated checks and screenshot runner
-|-- screenshots/     Demo captures
+|-- screenshots/     Browser captures
 |-- .env.example     Environment template
 |-- index.html       Browser entry point
 |-- package.json     Shared npm scripts and dependencies
@@ -180,13 +188,13 @@ Example endpoint payload, with an illustrative URL to replace with your own serv
 }
 ```
 
-Supported methods include GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE. Interval is 30–86400 seconds. Timeout is 1–20 seconds. Send a JSON header object over HTTPS only. Omitting headers preserves them for an unchanged URL. An empty object clears them. Changing the URL clears old headers unless explicitly replaced.
+Supported methods include GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE. Interval is 30–86400 seconds. Timeout is 1–20 seconds. Send a JSON header object over HTTPS only. Omitting headers preserves them for an unchanged URL. An empty object clears them. A URL change returns HTTP 409 while an incident is open or acknowledged. Resolve it first. Changing the URL clears old headers unless explicitly replaced.
 
 ## Security and configuration
 
 - Seven-day HttpOnly SameSite=Lax session cookie. Production uses a Secure, host-only `__Host-session` cookie. Logout increments the account token version and disconnects sockets. Passwords use bcrypt cost 12.
 - Helmet, exact-origin CORS and origin checks, rate limits, bounded JSON bodies, validated identifiers and typed filters. Private records use the authenticated owner. React renders server values as text.
-- Only HTTP and HTTPS default ports are permitted. No URL credentials or redirects. Each hostname check uses an absolute DNS name, rejects mixed or nonpublic answers and pins the selected address while retaining the original hostname for TLS. Host interface addresses at startup and configured PROBE_DENY_CIDRS are blocked. Validate deployment-specific egress rules separately. A publicly routable address can still point at infrastructure owned by the operator.
+- Only HTTP and HTTPS default ports are permitted. Redirects, embedded credentials and common credential query keys such as api_key and access_token are rejected. Custom parameters and paths can still contain sensitive values. Each hostname check uses an absolute DNS name, rejects mixed or nonpublic answers and pins the selected address while retaining the original hostname for TLS. Host interface addresses at startup and configured PROBE_DENY_CIDRS are blocked. Validate deployment-specific egress rules separately. A publicly routable address can still point at infrastructure owned by the operator.
 - Header values use AES-256-GCM with an HKDF-derived key. They are excluded from responses. Request logs record methods, route templates and status. Keep secrets out of URLs, descriptions and service names. The owner can see URLs. Public pages expose the page name, selected service names and states, combined uptime and up to 20 incident state/date summaries.
 - Copy `.env.example` to `.env` only to override defaults. Keep real secrets out of Git. Rotating JWT_SECRET invalidates sessions and requires re-entering encrypted headers.
 
@@ -214,7 +222,7 @@ npm run build
 npm run smoke
 ```
 
-Vitest, Supertest and React Testing Library cover sessions, ownership, configuration changes, scheduled execution, overlap prevention, timeout and HTTP classifications, DNS checks, recovery, aggregation, socket isolation, public redaction, forms, loading and errors. Tests use a disposable standalone MongoDB server and a single-member replica set with mocked outbound probes. The suite covers competing claims, stale workers, transaction rollback and manual incident recurrence. The smoke command uses an isolated production configuration and the built frontend. With Chrome installed and the seeded dev server running, `npm run screenshots` refreshes the eight images. See [capture checklist](screenshots/README.md).
+Vitest, Supertest and React Testing Library cover sessions, ownership, configuration changes, scheduled execution, overlap prevention, timeout and HTTP classifications, DNS checks, recovery, aggregation, socket isolation, public redaction, forms, loading and errors. Tests use a disposable standalone MongoDB server and a single-member replica set with mocked outbound probes. The suite covers competing claims, stale workers, transaction rollback and manual incident recurrence. The smoke command uses an isolated production configuration and the built frontend. With Chrome installed and the seeded dev server running, `npm run screenshots` refreshes the eight standard images. Add `-- --verify-only` to preserve captures. To check test independence run `npm test -- --sequence.shuffle --sequence.seed=2512`. See [capture checklist](screenshots/README.md).
 
 ## Known limitations
 
@@ -234,4 +242,4 @@ Vitest, Supertest and React Testing Library cover sessions, ownership, configura
 
 ## AI development experience and Code0
 
-OpenAI Codex assisted with implementing the monitoring workflow, reviewing the database and scheduler, and running regression tests. Examples include the stale-worker and transaction rollback cases in [the engine suite](tests/engine.test.js). No Code0 sessions were recorded for this implementation. These activities cannot be attributed to Code0.
+OpenAI Codex assisted with implementing the monitoring workflow, reviewing the database and scheduler, and running regression tests. Examples include the stale-worker and transaction rollback cases in [the engine suite](tests/engine.test.js). No Code0 sessions were recorded for this implementation. The [development log](CODE0_DEVELOPMENT_LOG.md) contains installation instructions and five pending activities. Record actual prompts, suggestions, independent edits and verification before claiming Code0 experience.

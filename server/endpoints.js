@@ -58,7 +58,10 @@ async function config(req, old) {
   try {
     await bounded(destination(data.url), 4000);
   } catch {
-    fail(400, "Use a resolvable public HTTP(S) URL on its default port");
+    fail(
+      400,
+      "Use a public HTTP(S) URL on its default port. Put credentials in HTTPS headers.",
+    );
   }
   if (
     headers &&
@@ -125,6 +128,18 @@ export function endpoints(r, worker) {
           ? { active: path === "/resume", next: new Date() }
           : await config(req, old);
         if (!path) {
+          if (
+            changes.url !== old.url &&
+            (await Incident.exists({
+              owner: req.owner,
+              endpoint: old._id,
+              ongoing: true,
+            }))
+          )
+            fail(
+              409,
+              "Resolve the current incident before changing its URL, or add a separate endpoint.",
+            );
           if (changes.interval !== old.interval) changes.next = new Date();
           if (
             changes.url !== old.url ||

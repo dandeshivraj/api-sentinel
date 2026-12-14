@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 if (!process.env.DEMO_PASSWORD)
   throw Error("Set DEMO_PASSWORD in .env for the local demo account.");
+const verifyOnly = process.argv.includes("--verify-only");
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage({
@@ -14,7 +15,7 @@ try {
 
   await page.goto("http://localhost:5173");
   await page.getByLabel("Email").waitFor();
-  await page.screenshot({ path: "screenshots/login.png" });
+  if (!verifyOnly) await page.screenshot({ path: "screenshots/login.png" });
   await page.getByLabel("Email").fill("demo@sentinel.test");
   await page.getByLabel("Password").fill(process.env.DEMO_PASSWORD);
   await page.getByText("Sign in", { exact: true }).click();
@@ -30,10 +31,11 @@ try {
       name,
       await page.evaluate(() => [document.body.scrollWidth, innerWidth]),
     );
-    await page.screenshot({
-      path: "screenshots/" + name + ".png",
-      fullPage: true,
-    });
+    if (!verifyOnly)
+      await page.screenshot({
+        path: "screenshots/" + name + ".png",
+        fullPage: true,
+      });
   }
   await snap("dashboard");
   await page.getByRole("button", { name: "Uptime", exact: true }).click();

@@ -65,6 +65,31 @@ export async function destination(raw, resolve = lookup) {
     throw Error("blocked");
   const url = new URL(raw),
     host = url.hostname.replace(/^\[|\]$/g, "");
+  // URLs appear in private endpoint views. Keep common credentials in encrypted headers.
+  const credentialKeys = new Set([
+    "accesskey",
+    "accesskeyid",
+    "key",
+    "apikey",
+    "xapikey",
+    "token",
+    "accesstoken",
+    "refreshtoken",
+    "idtoken",
+    "authtoken",
+    "authorization",
+    "password",
+    "passwd",
+    "secret",
+    "clientsecret",
+    "signature",
+    "xamzsignature",
+    "sig",
+  ]);
+  for (const key of url.searchParams.keys()) {
+    if (credentialKeys.has(key.toLowerCase().replace(/[-_.]/g, "")))
+      throw Error("blocked");
+  }
   if (
     !["http:", "https:"].includes(url.protocol) ||
     url.port ||

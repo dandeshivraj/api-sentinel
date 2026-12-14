@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { Auth, EndpointForm } from "../src/forms";
-import { api, Wait } from "../src/ui";
+import { api, Wait, Results } from "../src/ui";
 import { Metrics } from "../src/charts";
 import { IncidentDetail } from "../src/incidents";
 afterEach(() => {
@@ -84,4 +84,25 @@ it("acknowledges an open incident", async () => {
   render(<IncidentDetail id="abc" refresh={vi.fn()} />);
   fireEvent.click(await screen.findByText("Acknowledge"));
   expect(patch).toHaveBeenCalledWith("/incidents/abc/acknowledge");
+});
+
+it("renders endpoint names as text in the activity log", () => {
+  const name = "<strong>inventory</strong>";
+  const { container } = render(
+    <Results
+      names={{ one: name }}
+      rows={[
+        {
+          _id: "row",
+          endpoint: "one",
+          ok: true,
+          code: 200,
+          ms: 25,
+          at: new Date(),
+        },
+      ]}
+    />,
+  );
+  screen.getByText(name);
+  expect(container.querySelector("td strong")).toBeNull();
 });

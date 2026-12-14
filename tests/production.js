@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import mongoose from "mongoose";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
@@ -45,6 +46,14 @@ try {
     "Production health, SPA routing, assets and cookie options passed",
   );
 } finally {
-  await service?.shutdown();
-  await mongo.stop();
+  try {
+    await service?.shutdown();
+    if (service) {
+      assert.equal(service.server.listening, false);
+      assert.equal(mongoose.connection.readyState, 0);
+      console.log("HTTP listener and database connection closed");
+    }
+  } finally {
+    await mongo.stop();
+  }
 }
