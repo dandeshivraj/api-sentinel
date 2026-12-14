@@ -1,0 +1,40 @@
+# Dependencies and generated files
+node_modules/
+dist/
+build/
+coverage/
+*.log
+*.tsbuildinfo
+.vite/
+.cache/
+
+# Local configuration, credentials and database files
+.env
+.env.*
+.env*
+!.env.example
+.local/
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+*.wt
+*.bson
+*.dump
+credentials.json
+secrets.json
+
+# Editor and operating system metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.codex/
+.aws/
+
+# Local assessment and handoff notes
+/ASSESSMENT.md
+/SUBMISSION.md
+/PLAN.md
+/CODE0.md
